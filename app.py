@@ -76,6 +76,8 @@ if "transactions" not in st.session_state:
 
 df = st.session_state.transactions.copy()
 df["Date"] = pd.to_datetime(df["Date"], errors="coerce", dayfirst=True)
+df["Amount"] = pd.to_numeric(df["Amount"], errors="coerce").fillna(0)
+df["Category"] = df["Category"].fillna("").astype(str)
 df = df.dropna(subset=["Date"]).copy()
 
 def money(value):
@@ -147,10 +149,30 @@ if page == "Overview":
         st.markdown('<p class="section-caption">Where your money goes</p>', unsafe_allow_html=True)
         expense_df = df[df["Amount"] < 0].copy()
         if not expense_df.empty:
-            category_totals = expense_df.groupby("Category")["Amount"].sum().abs().sort_values(ascending=False)
+            category_totals = (
+                expense_df.groupby("Category")["Amount"]
+                .sum()
+                .abs()
+                .sort_values(ascending=False)
+            )
+            category_totals = pd.to_numeric(
+                category_totals, errors="coerce"
+            ).fillna(0).astype("float64")
+            category_totals = category_totals[category_totals > 0]
+
             fig, ax = plt.subplots(figsize=(5, 3.4))
-            ax.pie(category_totals.values, labels=category_totals.index, autopct="%1.0f%%", startangle=90, pctdistance=.78)
-            ax.axis("equal")
+            if not category_totals.empty:
+                ax.pie(
+                    category_totals.to_numpy(dtype="float64"),
+                    labels=category_totals.index.astype(str),
+                    autopct="%1.0f%%",
+                    startangle=90,
+                    pctdistance=.78
+                )
+                ax.axis("equal")
+            else:
+                ax.text(0.5, 0.5, "No valid expense data", ha="center", va="center")
+                ax.axis("off")
             fig.tight_layout()
             st.pyplot(fig, use_container_width=True)
             plt.close(fig)

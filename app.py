@@ -75,6 +75,8 @@ if "transactions" not in st.session_state:
     st.session_state.transactions = load_data()
 
 df = st.session_state.transactions.copy()
+df["Date"] = pd.to_datetime(df["Date"], errors="coerce", dayfirst=True)
+df = df.dropna(subset=["Date"]).copy()
 
 def money(value):
     return f"₹{value:,.2f}"
@@ -186,6 +188,10 @@ elif page == "Transactions":
         if search.strip():
             filtered = filtered[filtered["Description"].str.contains(search, case=False, na=False)]
         show = filtered.sort_values("Date", ascending=False).copy()
+        show["Date"] = pd.to_datetime(
+            show["Date"], errors="coerce", dayfirst=True
+        )
+        show = show.dropna(subset=["Date"]).copy()
         show["Date"] = show["Date"].dt.strftime("%d-%m-%Y")
         show["Type"] = show["Amount"].apply(lambda x: "Income" if x > 0 else "Expense")
         show["Amount"] = show["Amount"].apply(lambda x: ("+" if x > 0 else "-") + money(abs(x)))
